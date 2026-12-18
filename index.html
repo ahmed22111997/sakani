@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sakani</title>
+<meta name="claude:search" content="Sakani is a bedspace and co-living management app for landlords in the UAE. The operator adds flats, rooms, bedspaces, partitions and private rooms, assigns tenants, records rent payments, sends invoices and reminders on WhatsApp, logs expenses like DEWA and landlord rent, tracks repairs and sees monthly profit reports. It has a cobalt blue header with tabs and a dashboard of rent collection, occupancy and who still owes. Similar to property management or hostel bed management software.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b1020,#e8ecff);--mute:light-dark(#5a6180,#9aa3c7);--zone:light-dark(#eef2ff,#131a36);--line:light-dark(#d9e0f5,#26305a);--card:light-dark(#ffffff,#0f1426);--blue:#1240e0;--blue2:light-dark(#1240e0,#8aa5ff);--ok:light-dark(#0b7a43,#4fd18b);--warn:light-dark(#a14a00,#f5b041);--bad:light-dark(#c0262d,#ff7b7b);--wa:#168a45}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+a{color:var(--blue2)}
+pre,.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff;position:sticky;top:0;z-index:20}
+.top .in{max-width:1240px;margin:auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;margin-inline-end:auto}
+.logo b{font:700 24px "Space Grotesk",sans-serif;letter-spacing:-.01em}
+.logo small{display:block;font-size:13px;opacity:.85;line-height:1.2}
+.mon{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.14);border-radius:12px;padding:2px}
+.mon button{background:none;border:0;color:#fff;width:40px;height:40px;border-radius:10px;font-size:20px;cursor:pointer}
+.mon button:hover{background:rgba(255,255,255,.18)}
+.mon span{min-width:128px;text-align:center;font-weight:600}
+.tabs{display:flex;gap:2px;width:100%;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;color:#dfe6ff;text-decoration:none;padding:10px 12px 12px;font-weight:500;font-size:15px;border-bottom:3px solid transparent}
+.tabs a.on{color:#fff;border-color:#fff}
+.note{max-width:1240px;margin:12px auto 0;padding:10px 14px;border-radius:12px;background:var(--zone);font-size:14px;margin-inline:16px}
+@media(min-width:1272px){.note{margin-inline:auto}}
+</style>
+<header class="top"><div class="in">
+<a class="logo" href="#dashboard"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#fff"/><path d="M7 17 17 8l10 9v9a1 1 0 0 1-1 1h-6v-6h-6v6H8a1 1 0 0 1-1-1z" fill="#1240e0"/></svg><span><b>Sakani</b><small id="biz">Bedspace manager</small></span></a>
+<div class="mon"><button data-act="mon" data-d="-1" aria-label="Previous month">‹</button><span id="ml"></span><button data-act="mon" data-d="1" aria-label="Next month">›</button></div>
+<nav class="tabs" id="nav"></nav>
+</div></header>
+<div id="notes"></div>
+
+<style>
+main{max-width:1240px;margin:auto;padding:20px 16px 80px}
+.ph{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.ph h1{font-size:clamp(26px,5vw,38px)}
+.ph p{margin:4px 0 0;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-weight:600;text-decoration:none;cursor:pointer;font-size:15px;white-space:nowrap}
+.btn:hover{border-color:var(--blue2)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+.btn.del{color:var(--bad)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.btn[disabled]{opacity:.5;cursor:default}
+.mute{color:var(--mute)}
+.sec{margin-top:28px}
+.sec>h2{font-size:22px;margin-bottom:10px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;text-transform:capitalize;background:var(--zone)}
+.pill.paid,.pill.done,.pill.vacant{color:var(--ok)}
+.pill.partial,.pill.inprogress{color:var(--warn)}
+.pill.unpaid,.pill.open,.pill.owes{color:var(--bad)}
+.bar{height:12px;border-radius:99px;background:light-dark(#dfe5fb,#222b52);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue2);border-radius:99px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list>li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .who{flex:1 1 200px}
+.list .who b{display:block}
+.list .who small{color:var(--mute);font-size:13px}
+.list .amt{font-weight:700;text-align:end;font-variant-numeric:tabular-nums}
+.list .btns{display:flex;gap:6px;flex-wrap:wrap}
+.list a.who{text-decoration:none;color:inherit}
+.empty{padding:22px;border:1.5px dashed var(--line);border-radius:14px;text-align:center;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:end}
+tfoot td{font-weight:700}
+.seg{display:inline-flex;background:var(--zone);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;min-height:38px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tools input,.tools select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+.tools input{flex:1 1 220px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tfoot tr{border-top:2px solid var(--line)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;background:var(--zone);border-radius:18px;padding:22px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero .k{margin:0;font-weight:600;color:var(--mute)}
+.hero .big{font:700 clamp(36px,8vw,52px)/1.05 "Space Grotesk",sans-serif;margin:6px 0 2px;color:var(--blue2)}
+.hero .bar{height:16px;margin:14px 0 8px}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kp div{background:var(--card);border-radius:12px;padding:12px 14px}
+.kp span{display:block;font-size:13px;color:var(--mute)}
+.kp b{font:700 22px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.kp .neg{color:var(--bad)}
+.welcome{background:var(--blue);color:#fff;border-radius:18px;padding:28px;display:grid;gap:14px}
+.welcome h1{font-size:clamp(30px,6vw,46px)}
+.welcome ol{margin:0;padding-inline-start:20px;line-height:1.9}
+.welcome .btn{background:#fff;color:var(--blue);border-color:#fff}
+.welcome .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.pc{display:grid;gap:10px;text-decoration:none;color:inherit}
+.pc h3{font-size:20px}
+.pc .meta{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.room{margin-top:18px}
+.room .rh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.room h3{font-size:18px}
+.beds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.bed{text-align:start;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--ok);background:var(--card);cursor:pointer;min-height:64px}
+.bed b{display:block;font-size:14px}
+.bed small{display:block;font-size:13px;color:var(--mute)}
+.bed.occ{border:1.5px solid var(--blue2);background:var(--zone)}
+.bed.occ small{color:var(--ink)}
+.bed i{font-style:normal;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:var(--mute)}
+.bed.t-partition{border-color:#d97706}.bed.occ.t-partition{background:light-dark(#fff4e5,#2a1e0c)}
+.bed.t-room,.bed.t-master{border-color:#7c3aed}.bed.occ.t-room,.bed.occ.t-master{background:light-dark(#f3edff,#1f1636)}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tchip{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.tchip.t-partition{border-color:#e7a54a}.tchip.t-room,.tchip.t-master{border-color:#a78bfa}
+.bars .r{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.bars .s{display:grid;gap:3px}
+.bars .s i{display:block;height:10px;border-radius:5px;background:var(--blue2)}
+.bars .s i.e{background:var(--warn)}
+.bars .lg{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.bars .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--blue2);margin-inline-end:6px}
+.bars .lg i.e{background:var(--warn)}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px 18px}
+.info span{display:block;font-size:13px;color:var(--mute)}
+.loading{padding:60px 0;text-align:center;color:var(--mute)}
+</style>
+<main id="app"><p class="loading">Loading Sakani…</p></main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(5,10,30,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+@media(min-width:700px){.ov{align-items:center}}
+.sheet{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:18px 18px 20px}
+@media(min-width:700px){.sheet{border-radius:18px}}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.mh h2{font-size:22px}
+.x{border:0;background:var(--zone);width:40px;height:40px;border-radius:10px;font-size:22px;cursor:pointer}
+.f{display:grid;gap:4px;margin-bottom:12px}
+.f span{font-size:13px;color:var(--mute);font-weight:600}
+.f input,.f select,.f textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px;width:100%}
+.f textarea{min-height:80px}
+.rrow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1.1fr);gap:6px}
+@media(max-width:520px){.rrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px dashed var(--line);margin-bottom:10px}}
+.mf{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
+.mf .sp{margin-inline-end:auto;display:flex;gap:8px;flex-wrap:wrap}
+.pre{white-space:pre-wrap;background:var(--zone);border-radius:12px;padding:14px;font-size:14px;margin:0 0 8px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b1020;color:#fff;padding:12px 18px;border-radius:12px;z-index:60;font-size:15px;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}
+</style>
+<div class="ov" id="ov" hidden><form class="sheet" id="mf" novalidate autocomplete="off"><div class="mh"><h2 id="mt"></h2><button type="button" class="x" data-act="close" aria-label="Close">×</button></div><div id="mb"></div><div class="mf" id="mfoot"></div></form></div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const K=['properties','tenants','payments','expenses','repairs'];
+const S={properties:[],tenants:[],payments:[],expenses:[],repairs:[],settings:{}};
+const NAV=[['dashboard','Dashboard'],['properties','Properties'],['tenants','Tenants'],['rent','Rent & invoices'],['expenses','Expenses'],['repairs','Repairs'],['reports','Reports'],['settings','Settings']];
+const CATS=['Landlord rent','DEWA (electricity & water)','Internet','Cleaning','Maintenance','Supplies','Salaries','Other'];
+const METHODS=['Cash','Bank transfer','Card','Cheque','Other'];
+const TYPES=[['bed','Bedspace'],['partition','Partition'],['room','Private room'],['master','Master room']];
+const TL={bed:'Bed',partition:'Partition',room:'Private room',master:'Master room'};
+const TP={bed:'Bedspaces',partition:'Partitions',room:'Private rooms',master:'Master rooms'};
+const TN=k=>(TYPES.find(x=>x[0]===(k||'bed'))||TYPES[0])[1];
+const LS='sakani-local-v1';
+let mode='loading',col={},rootRef=null,ready=false,stale=false,readonly=false;
+let month=today().slice(0,7);
+let q='',tf='active',pf='',rf='open',yf='';
+const COPY={};
+
+/* ---------- helpers ---------- */
+const cur=()=>S.settings.cur||'AED';
+const biz=()=>S.settings.biz||'My Bedspace';
+const fmt=n=>cur()+' '+(Math.round((+n||0)*100)/100).toLocaleString('en-US');
+const addM=(m,n)=>{let[y,mo]=m.split('-').map(Number);mo+=n;while(mo>12){mo-=12;y++}while(mo<1){mo+=12;y--}return y+'-'+p2(mo)};
+const mLabel=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})};
+const mShort=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-US',{month:'short',year:'2-digit'})};
+const dLabel=d=>{if(!d)return'—';const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'})};
+const byName=(a,b)=>(a.name||'').localeCompare(b.name||'');
+const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+
+function beds(pid){const o=[];for(const p of S.properties)if(!pid||p.id===pid)for(const r of p.rooms||[])for(const b of r.beds||[])o.push({p,r,b});return o}
+function bedInfo(bid){if(!bid)return null;for(const p of S.properties)for(const r of p.rooms||[])for(const b of r.beds||[])if(b.id===bid)return{p,r,b};return null}
+const uName=b=>`${TL[b.type||'bed']||'Bed'} ${b.label}`;
+const bedText=i=>i?`${i.p.name} · ${i.r.name} · ${uName(i.b)}`:'';
+function byType(pid){const o={};for(const x of beds(pid)){const k=x.b.type||'bed';o[k]=o[k]||{n:0,occ:0,rent:0};o[k].n++;const t=occupant(x.b.id);if(t){o[k].occ++;o[k].rent+=+t.rent||0}}return TYPES.filter(([k])=>o[k]).map(([k])=>({k,l:TP[k],...o[k]}))}
+const typeChips=pid=>byType(pid).map(x=>`<span class="tchip t-${x.k}">${x.l} <b>${x.occ}/${x.n}</b></span>`).join('');
+const bedName=t=>bedText(bedInfo(t.bedId))||t.bedText||'No bed';
+const living=t=>!t.moveOut||t.moveOut>=today();
+const occupant=bid=>S.tenants.find(t=>t.bedId===bid&&living(t));
+const inMonth=(t,m)=>!!t.moveIn&&t.moveIn.slice(0,7)<=m&&(!t.moveOut||t.moveOut.slice(0,7)>=m);
+const paid=(tid,m)=>sum(S.payments.filter(x=>x.tenantId===tid&&x.month===m),x=>x.amount);
+const prop=id=>S.properties.find(p=>p.id===id);
+const tenant=id=>S.tenants.find(t=>t.id===id);
+
+function rows(m,pid){return S.tenants.filter(t=>inMonth(t,m)&&(!pid||t.propertyId===pid)).map(t=>{const due=+t.rent||0,pd=paid(t.id,m),bal=Math.max(0,due-pd);return{t,due,paid:pd,bal,st:bal<=0?'paid':pd>0?'partial':'unpaid'}}).sort((a,b)=>b.bal-a.bal||byName(a.t,b.t))}
+function owed(t){if(!t.moveIn)return 0;const now=today().slice(0,7);const end=t.moveOut&&t.moveOut.slice(0,7)<now?t.moveOut.slice(0,7):now;let due=0,i=0;for(let m=t.moveIn.slice(0,7);m<=end&&i<240;m=addM(m,1),i++)due+=+t.rent||0;return due-sum(S.payments.filter(x=>x.tenantId===t.id),x=>x.amount)}
+function expList(m,pid){const e=S.expenses.filter(x=>(x.date||'').slice(0,7)===m&&(!pid||x.propertyId===pid)).map(x=>({...x,kind:'exp'}));const r=S.repairs.filter(x=>+x.cost>0&&(x.doneDate||x.date||'').slice(0,7)===m&&(!pid||x.propertyId===pid)).map(x=>({id:x.id,kind:'rep',category:'Repairs',amount:+x.cost,date:x.doneDate||x.date,note:x.issue,propertyId:x.propertyId}));return e.concat(r).sort((a,b)=>(b.date||'').localeCompare(a.date||''))}
+function summary(m,pid){const r=rows(m,pid);const all=beds(pid);const occ=all.filter(x=>occupant(x.b.id)).length;const expected=sum(r,x=>x.due),out=sum(r,x=>x.bal);const collected=sum(S.payments.filter(x=>x.month===m&&(!pid||x.propertyId===pid)),x=>x.amount);const expenses=sum(expList(m,pid),x=>x.amount);return{r,expected,out,collected,expenses,profit:collected-expenses,beds:all.length,occ,pct:expected?Math.min(100,Math.round(collected/expected*100)):0}}
+function invNo(t,m){return'INV-'+m.replace('-','').slice(2)+'-'+String(t.no||0).padStart(3,'0')}
+function waLink(phone,text){let d=String(phone||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0')&&d.length===10)d='971'+d.slice(1);else if(d.length===9&&d.startsWith('5'))d='971'+d;return'https://wa.me/'+d+'?text='+encodeURIComponent(text)}
+const waShare=text=>'https://wa.me/?text='+encodeURIComponent(text);
+function msgRemind(t,m,bal){return`Hi ${t.name}, this is a friendly reminder from ${biz()}. Your rent for ${mLabel(m)} of ${fmt(bal)} is due${t.dueDay?' on the '+ord(+t.dueDay):''}.\nBed: ${bedName(t)}\nThank you!`}
+function msgInvoice(t,m){const pd=paid(t.id,m),due=+t.rent||0;return`INVOICE ${invNo(t,m)}\n${biz()}\n\nTenant: ${t.name}\nBed: ${bedName(t)}\nPeriod: ${mLabel(m)}\nRent: ${fmt(due)}\nPaid: ${fmt(pd)}\nBalance due: ${fmt(Math.max(0,due-pd))}\nDue date: ${ord(+t.dueDay||1)} of the month\n\nThank you!`}
+function msgReceipt(p){const t=tenant(p.tenantId)||{name:'Tenant'};let pd=paid(p.tenantId,p.month);if(!S.payments.some(x=>x.id===p.id))pd+=+p.amount;const bal=Math.max(0,(+t.rent||0)-pd);return`RECEIPT\n${biz()}\n\nReceived ${fmt(p.amount)} from ${t.name}\nFor: ${mLabel(p.month)} rent\nMethod: ${p.method}\nDate: ${dLabel(p.date)}\nBalance for ${mLabel(p.month)}: ${fmt(bal)}\n\nThank you!`}
+
+/* ---------- storage ---------- */
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'{}');for(const k of K)S[k]=Array.isArray(d[k])?d[k]:[];S.settings=d.settings||{}}catch{}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch{toast('This browser could not save. Sign in to Claude to keep your data.')}}
+function fail(e){const c=e&&e.code;if(c==='invalid_argument'){readonly=true;toast('You can only view this. Ask the owner to give you Editor access.')}else if(c==='quota_exceeded')toast('Storage is full. Delete old records to save more.');else toast('Could not save. Check your connection and try again.')}
+async function put(k,o){const id=o.id||nid();const body={...o};delete body.id;body.updated=Date.now();if(mode==='cloud'){try{await col[k].doc(id).set(body)}catch(e){fail(e);throw e}}else{const a=S[k],i=a.findIndex(x=>x.id===id),v={...body,id};if(i<0)a.push(v);else a[i]=v;saveLocal();rr()}return id}
+async function del(k,id){if(mode==='cloud'){try{await col[k].doc(id).delete()}catch(e){fail(e);throw e}}else{S[k]=S[k].filter(x=>x.id!==id);saveLocal();rr()}}
+async function putSettings(o){S.settings={...S.settings,...o};if(mode==='cloud'){try{await rootRef.set({...S.settings})}catch(e){fail(e);throw e}}else{saveLocal();rr()}}
+async function many(list){for(let i=0;i<list.length;i+=8)await Promise.all(list.slice(i,i+8).map(f=>f()))}
+
+async function boot(){
+  render();
+  const C=window.claude;let db=null,us=null,id=null;
+  if(C&&C.use){try{db=await C.use('db')}catch{}try{us=await C.use('user')}catch{}try{id=us?await us.id():null}catch{}}
+  if(db&&id){
+    mode='cloud';rootRef=db.collection('data/users/'+id).doc('sakani');
+    const got=new Set();
+    const tm=setTimeout(()=>{if(!ready){ready=true;stale=true;rr()}},10000);
+    const done=()=>{if(got.size>=K.length+1){stale=false;if(!ready){ready=true;clearTimeout(tm)}}rr()};
+    rootRef.onSnapshot(s=>{if(s.exists)S.settings={...s.data()};if(!s.metadata.fromCache)got.add('_s');done()},()=>{got.add('_s');done()});
+    for(const k of K){col[k]=rootRef.collection(k);col[k].onSnapshot(s=>{S[k]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)got.add(k);done()},e=>{got.add(k);toast('Some data could not load ('+(e&&e.code||'error')+').');done()})}
+  }else{mode='local';loadLocal();ready=true;rr()}
+}
+
+/* ---------- ui primitives ---------- */
+let rq=0;function rr(){cancelAnimationFrame(rq);rq=requestAnimationFrame(render)}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3800)}
+const F=(label,name,val='',type='text',extra='')=>`<label class="f"><span>${label}</span><input name="${name}" type="${type}" value="${esc(val)}" ${extra}></label>`;
+const TA=(label,name,val='')=>`<label class="f"><span>${label}</span><textarea name="${name}">${esc(val)}</textarea></label>`;
+const SEL=(label,name,opts,val)=>`<label class="f"><span>${label}</span><select name="${name}">${opts.map(o=>`<option value="${esc(o[0])}" ${String(o[0])===String(val)?'selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`;
+const propOpts=(general)=>(general?[['',general]]:[]).concat(S.properties.slice().sort(byName).map(p=>[p.id,p.name]));
+let onSub=null,onChg=null;
+function open(title,body,o={}){
+  $('#mt').textContent=title;$('#mb').innerHTML=body;
+  onSub=o.submit||null;onChg=o.change||null;
+  $('#mfoot').innerHTML=`<div class="sp">${o.extra||''}</div>`+(onSub?`<button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn pri" id="sbtn">${o.label||'Save'}</button>`:`<button type="button" class="btn pri" data-act="close">Close</button>`);
+  $('#ov').hidden=false;
+  const f=$('#mb').querySelector('input,select,textarea');if(f&&o.focus!==false&&matchMedia('(min-width:700px)').matches)f.focus();
+}
+function close(){$('#ov').hidden=true;$('#mb').innerHTML='';onSub=onChg=null}
+function confirmBox(title,msg,fn,label='Delete'){open(title,`<p>${msg}</p>`,{label,submit:async()=>{await fn()},focus:false});$('#sbtn').classList.add('del');$('#sbtn').classList.remove('pri')}
+$('#mf').addEventListener('submit',async e=>{e.preventDefault();if(!onSub)return;const f=$('#mf');for(const el of f.querySelectorAll('[required]'))if(!String(el.value).trim()){el.focus();toast('Please fill in '+(el.closest('.f')?.querySelector('span')?.textContent||'all fields'));return}const fd=Object.fromEntries(new FormData(f));const b=$('#sbtn');b.disabled=true;try{const r=await onSub(fd);if(r===false){b.disabled=false;return}close();if(typeof r==='function')r()}catch(err){b.disabled=false}});
+$('#mf').addEventListener('change',e=>{if(onChg)onChg(e)});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
+
+/* ---------- pages ---------- */
+const head=(t,sub,acts='')=>`<div class="ph"><div><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="acts">${acts}</div></div>`;
+const stPill=st=>`<span class="pill ${st}">${st}</span>`;
+function owesItem(x,m){const t=x.t;return`<li><a class="who" href="#tenant-${esc(t.id)}"><b>${esc(t.name)}</b><small>${esc(bedName(t))}</small></a><div class="amt">${fmt(x.bal)} ${stPill(x.st)}</div><div class="btns">${t.phone?`<a class="btn sm wa" href="${esc(waLink(t.phone,msgRemind(t,m,x.bal)))}" target="_blank" rel="noopener">Remind</a>`:''}<button class="btn sm" data-act="pay" data-id="${esc(t.id)}">Record payment</button></div></li>`}
+
+function pDashboard(){
+  const s=summary(month);const owing=s.r.filter(x=>x.bal>0);const vac=beds().filter(x=>!occupant(x.b.id));const reps=S.repairs.filter(r=>r.status!=='done');
+  const props=S.properties.slice().sort(byName).map(p=>({p,s:summary(month,p.id)}));
+  return head(biz(),'Overview for '+mLabel(month),`<button class="btn pri" data-act="pay">+ Payment</button><button class="btn" data-act="add-tenant">+ Tenant</button>`)+
+  `<section class="hero"><div><p class="k">Rent collection · ${mLabel(month)}</p><p class="big">${fmt(s.collected)}</p><p style="margin:0">collected of ${fmt(s.expected)} expected</p><div class="bar"><i style="width:${s.pct}%"></i></div><p class="mute" style="margin:0">${s.pct}% collected · ${fmt(s.out)} still pending from ${owing.length} tenant${owing.length===1?'':'s'}</p></div>
+  <div class="kp"><div><span>Income</span><b>${fmt(s.collected)}</b></div><div><span>Expenses</span><b>${fmt(s.expenses)}</b></div><div><span>Net profit</span><b class="${s.profit<0?'neg':''}">${fmt(s.profit)}</b></div><div><span>Occupancy</span><b>${s.occ}/${s.beds}</b></div></div><div class="tchips" style="grid-column:1/-1;margin:0">${typeChips()}</div></section>`+
+  `<div class="g2 sec" style="align-items:start"><section><h2 style="font-size:22px;margin-bottom:10px">Who still owes</h2>${owing.length?`<ul class="list">${owing.slice(0,10).map(x=>owesItem(x,month)).join('')}</ul>${owing.length>10?`<p><a href="#rent">See all ${owing.length}</a></p>`:''}`:`<div class="empty">Everyone has paid for ${mLabel(month)}.</div>`}</section>
+  <section><h2 style="font-size:22px;margin-bottom:10px">Vacant units (${vac.length})</h2>${vac.length?`<ul class="list">${vac.slice(0,8).map(x=>`<li><div class="who"><b>${esc(x.p.name)}</b><small>${esc(x.r.name)} · ${esc(uName(x.b))}</small></div><div class="amt">${fmt(x.b.rent)}</div><button class="btn sm" data-act="add-tenant" data-bed="${esc(x.b.id)}">Add tenant</button></li>`).join('')}</ul>`:`<div class="empty">Every unit is taken.</div>`}
+  <h2 style="font-size:22px;margin:24px 0 10px">Open repairs (${reps.length})</h2>${reps.length?`<ul class="list">${reps.slice(0,5).map(r=>`<li><div class="who"><b>${esc(r.issue)}</b><small>${esc(prop(r.propertyId)?.name||'')}${r.place?' · '+esc(r.place):''}</small></div>${stPill(r.status==='inprogress'?'inprogress':'open')}<button class="btn sm" data-act="rep-done" data-id="${esc(r.id)}">Mark done</button></li>`).join('')}</ul>`:`<div class="empty">No open repairs.</div>`}</section></div>`+
+  (props.length?`<section class="sec"><h2>By property</h2><div class="scroll"><table class="stack"><thead><tr><th>Property</th><th class="n">Beds</th><th class="n">Expected</th><th class="n">Collected</th><th class="n">Expenses</th><th class="n">Profit</th></tr></thead><tbody>${props.map(({p,s})=>`<tr><td><a href="#property-${esc(p.id)}">${esc(p.name)}</a></td><td class="n">${s.occ}/${s.beds}</td><td class="n">${fmt(s.expected)}</td><td class="n">${fmt(s.collected)}</td><td class="n">${fmt(s.expenses)}</td><td class="n">${fmt(s.profit)}</td></tr>`).join('')}</tbody></table></div></section>`:'');
+}
+
+function pProperties(){
+  const ps=S.properties.slice().sort(byName);
+  return head('Properties',`${ps.length} propert${ps.length===1?'y':'ies'} · ${beds().length} units`,`<button class="btn pri" data-act="add-prop">+ Property</button>`)+
+  (ps.length?`<div class="cards">${ps.map(p=>{const b=beds(p.id),o=b.filter(x=>occupant(x.b.id)).length,pc=b.length?Math.round(o/b.length*100):0;const inc=sum(S.tenants.filter(t=>t.propertyId===p.id&&living(t)),t=>t.rent);return`<a class="card pc" href="#property-${esc(p.id)}"><h3>${esc(p.name)}</h3><div class="mute" style="font-size:14px">${esc(p.area||'')}</div><div class="bar"><i style="width:${pc}%"></i></div><div class="meta"><span>${o}/${b.length} units occupied</span><span>${pc}%</span></div><div class="tchips" style="margin:0">${typeChips(p.id)}</div><div class="meta"><span>Rent roll ${fmt(inc)}</span><span>Landlord ${fmt(p.landlordRent)}</span></div></a>`}).join('')}</div>`:`<div class="empty">No properties yet.</div>`);
+}
+
+function pProperty(id){
+  const p=prop(id);if(!p)return`<div class="empty">This property was not found. <a href="#properties">Back to properties</a></div>`;
+  const s=summary(month,p.id);
+  return`<p><a href="#properties">← All properties</a></p>`+head(esc(p.name),esc(p.area||''),`<button class="btn pri" data-act="add-room" data-id="${esc(p.id)}">+ Room</button><button class="btn" data-act="edit-prop" data-id="${esc(p.id)}">Edit</button><button class="btn del" data-act="del-prop" data-id="${esc(p.id)}">Delete</button>`)+
+  `<div class="kp" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div style="background:var(--zone)"><span>Occupancy</span><b>${s.occ}/${s.beds}</b></div><div style="background:var(--zone)"><span>Collected · ${mShort(month)}</span><b>${fmt(s.collected)}</b></div><div style="background:var(--zone)"><span>Expenses · ${mShort(month)}</span><b>${fmt(s.expenses)}</b></div><div style="background:var(--zone)"><span>Profit · ${mShort(month)}</span><b>${fmt(s.profit)}</b></div></div>`+
+  `<div class="tchips">${typeChips(p.id)}</div>`+((p.rooms||[]).length?(p.rooms||[]).map(r=>`<section class="room"><div class="rh"><h3>${esc(r.name)} <span class="mute" style="font:500 14px Inter">${(r.beds||[]).length} unit${(r.beds||[]).length===1?'':'s'}</span></h3><div class="acts"><button class="btn sm" data-act="add-bed" data-p="${esc(p.id)}" data-id="${esc(r.id)}">+ Bed / partition</button><button class="btn sm" data-act="edit-room" data-p="${esc(p.id)}" data-id="${esc(r.id)}">Edit room</button></div></div><div class="beds">${(r.beds||[]).map(b=>{const t=occupant(b.id);return t?`<button class="bed occ t-${esc(b.type||'bed')}" data-act="open-t" data-id="${esc(t.id)}"><i>${TN(b.type)}</i><b>${esc(uName(b))}</b><small>${esc(t.name)}</small><small class="mute">${fmt(t.rent)}</small></button>`:`<button class="bed t-${esc(b.type||'bed')}" data-act="bed" data-p="${esc(p.id)}" data-r="${esc(r.id)}" data-id="${esc(b.id)}"><i>${TN(b.type)}</i><b>${esc(uName(b))}</b><small style="color:var(--ok)">Vacant</small><small>${fmt(b.rent)}</small></button>`}).join('')||'<p class="mute">No units in this room.</p>'}</div></section>`).join(''):`<div class="empty sec">No rooms yet. Add a room to create bedspaces or partitions.</div>`)+
+  (p.notes?`<section class="sec"><h2>Notes</h2><p>${esc(p.notes)}</p></section>`:'');
+}
+
+function pTenants(){
+  let ts=S.tenants.slice().sort(byName);
+  if(tf==='active')ts=ts.filter(living);else if(tf==='left')ts=ts.filter(t=>!living(t));
+  if(pf)ts=ts.filter(t=>t.propertyId===pf);
+  if(yf)ts=ts.filter(t=>(bedInfo(t.bedId)?.b.type||'bed')===yf);
+  if(q){const s=q.toLowerCase();ts=ts.filter(t=>(t.name+' '+(t.phone||'')+' '+bedName(t)).toLowerCase().includes(s))}
+  return head('Tenants',`${S.tenants.filter(living).length} living in your beds now`,`<button class="btn pri" data-act="add-tenant">+ Tenant</button>`)+
+  `<div class="tools"><input id="q" type="search" placeholder="Search name, phone or bed" value="${esc(q)}" aria-label="Search tenants"><select id="pf" aria-label="Property">${propOpts('All properties').map(o=>`<option value="${esc(o[0])}" ${o[0]===pf?'selected':''}>${esc(o[1])}</option>`).join('')}</select><select id="yf" aria-label="Unit type"><option value="">All types</option>${TYPES.map(([k,l])=>`<option value="${k}" ${yf===k?'selected':''}>${l}</option>`).join('')}</select><div class="seg">${[['active','Living'],['left','Moved out'],['all','All']].map(([k,l])=>`<button data-act="tf" data-v="${k}" class="${tf===k?'on':''}">${l}</button>`).join('')}</div></div>`+
+  (ts.length?`<ul class="list">${ts.map(t=>{const o=owed(t);return`<li><a class="who" href="#tenant-${esc(t.id)}"><b>${esc(t.name)}</b><small>${esc(bedName(t))}${living(t)?'':' · moved out '+dLabel(t.moveOut)}</small></a><div class="amt">${fmt(t.rent)}<small class="mute" style="font-weight:400">/mo</small></div>${o>0?`<span class="pill owes">owes ${fmt(o)}</span>`:`<span class="pill paid">up to date</span>`}</li>`}).join('')}</ul>`:`<div class="empty">No tenants match.</div>`);
+}
+
+function pTenant(id){
+  const t=tenant(id);if(!t)return`<div class="empty">Tenant not found. <a href="#tenants">Back to tenants</a></div>`;
+  const o=owed(t);const pays=S.payments.filter(x=>x.tenantId===t.id).sort((a,b)=>(b.month+b.date).localeCompare(a.month+a.date));
+  const bal=Math.max(0,(+t.rent||0)-paid(t.id,month));
+  return`<p><a href="#tenants">← All tenants</a></p>`+head(esc(t.name),esc(bedName(t))+(living(t)?'':' · moved out '+dLabel(t.moveOut)),`<button class="btn pri" data-act="pay" data-id="${esc(t.id)}">+ Payment</button>${t.phone&&bal>0&&inMonth(t,month)?`<a class="btn wa" href="${esc(waLink(t.phone,msgRemind(t,month,bal)))}" target="_blank" rel="noopener">Remind on WhatsApp</a>`:''}<button class="btn" data-act="edit-tenant" data-id="${esc(t.id)}">Edit</button>${living(t)&&!t.moveOut?`<button class="btn" data-act="moveout" data-id="${esc(t.id)}">Move out</button>`:''}<button class="btn del" data-act="del-tenant" data-id="${esc(t.id)}">Delete</button>`)+
+  `<section class="hero" style="grid-template-columns:minmax(0,1fr)"><div><p class="k">${o>0?'Total owed':'Balance'}</p><p class="big" style="${o>0?'color:var(--bad)':''}">${fmt(Math.max(0,o))}</p><p class="mute" style="margin:0">${o<0?'Paid ahead by '+fmt(-o):o>0?'Across all months since move-in':'Fully paid up'}</p></div></section>`+
+  `<section class="sec card"><div class="info"><div><span>WhatsApp / phone</span>${t.phone?`<a href="${esc(waLink(t.phone,'Hi '+t.name+','))}" target="_blank" rel="noopener">${esc(t.phone)}</a>`:'—'}</div><div><span>Monthly rent</span>${fmt(t.rent)}</div><div><span>Rent due</span>${ord(+t.dueDay||1)} of each month</div><div><span>Deposit</span>${fmt(t.deposit)}${t.depositReturned?' · returned '+fmt(t.depositReturned):''}</div><div><span>Moved in</span>${dLabel(t.moveIn)}</div><div><span>Moved out</span>${t.moveOut?dLabel(t.moveOut):'—'}</div></div>${t.notes?`<p style="margin:12px 0 0">${esc(t.notes)}</p>`:''}</section>`+
+  `<section class="sec"><h2>Payments</h2>${pays.length?`<div class="scroll"><table class="stack"><thead><tr><th>For month</th><th class="n">Amount</th><th>Method</th><th>Received</th><th></th></tr></thead><tbody>${pays.map(p=>`<tr><td>${mLabel(p.month)}</td><td class="n">${fmt(p.amount)}</td><td>${esc(p.method)}</td><td>${dLabel(p.date)}</td><td><button class="btn sm" data-act="receipt" data-id="${esc(p.id)}">Receipt</button> <button class="btn sm del" data-act="del-pay" data-id="${esc(p.id)}">Delete</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">No payments recorded yet.</div>`}</section>`;
+}
+
+function pRent(){
+  const s=summary(month,pf);
+  COPY.unpaid=`Unpaid rent — ${mLabel(month)} — ${biz()}\n`+s.r.filter(x=>x.bal>0).map(x=>`• ${x.t.name} (${bedName(x.t)}): ${fmt(x.bal)}`).join('\n');
+  return head('Rent & invoices',`${mLabel(month)} · ${fmt(s.collected)} of ${fmt(s.expected)} collected`,`<button class="btn pri" data-act="pay">+ Payment</button><button class="btn" data-act="copy" data-k="unpaid">Copy unpaid list</button>`)+
+  `<div class="tools"><select id="pf" aria-label="Property">${propOpts('All properties').map(o=>`<option value="${esc(o[0])}" ${o[0]===pf?'selected':''}>${esc(o[1])}</option>`).join('')}</select><span class="mute">Invoices are made for every tenant living in a bed this month.</span></div>`+
+  `<div class="bar" style="margin-bottom:14px"><i style="width:${s.pct}%"></i></div>`+
+  (s.r.length?`<ul class="list">${s.r.map(x=>{const t=x.t;return`<li><a class="who" href="#tenant-${esc(t.id)}"><b>${esc(t.name)}</b><small>${invNo(t,month)} · ${esc(bedName(t))}</small></a><div class="amt">${x.bal>0?fmt(x.bal)+' due':fmt(x.paid)+' paid'} ${stPill(x.st)}</div><div class="btns">${t.phone?`<a class="btn sm wa" href="${esc(waLink(t.phone,x.bal>0?msgInvoice(t,month):msgInvoice(t,month)))}" target="_blank" rel="noopener">Send invoice</a>`:`<button class="btn sm" data-act="show-inv" data-id="${esc(t.id)}">Invoice</button>`}${x.bal>0?`<button class="btn sm" data-act="pay" data-id="${esc(t.id)}">Record payment</button>`:''}</div></li>`}).join('')}</ul>`:`<div class="empty">No tenants were living in your beds in ${mLabel(month)}.</div>`);
+}
+
+function pExpenses(){
+  const l=expList(month,pf);const tot=sum(l,x=>x.amount);
+  const cats={};for(const x of l)cats[x.category]=(cats[x.category]||0)+(+x.amount||0);const ce=Object.entries(cats).sort((a,b)=>b[1]-a[1]);const mx=ce.length?ce[0][1]:1;
+  return head('Expenses',`${mLabel(month)} · total ${fmt(tot)}`,`<button class="btn pri" data-act="add-exp">+ Expense</button><button class="btn" data-act="copy-fixed">Copy last month's bills</button>`)+
+  `<div class="tools"><select id="pf" aria-label="Property">${propOpts('All properties').map(o=>`<option value="${esc(o[0])}" ${o[0]===pf?'selected':''}>${esc(o[1])}</option>`).join('')}</select></div>`+
+  (ce.length?`<section class="card bars" style="margin-bottom:16px">${ce.map(([c,v])=>`<div class="r" style="grid-template-columns:minmax(0,11em) minmax(0,1fr) auto"><span>${esc(c)}</span><div class="s"><i class="e" style="width:${Math.max(2,v/mx*100)}%"></i></div><b style="font-variant-numeric:tabular-nums">${fmt(v)}</b></div>`).join('')}</section>`:'')+
+  (l.length?`<ul class="list">${l.map(x=>`<li><div class="who"><b>${esc(x.category)}</b><small>${dLabel(x.date)} · ${esc(prop(x.propertyId)?.name||'General')}${x.note?' · '+esc(x.note):''}</small></div><div class="amt">${fmt(x.amount)}</div>${x.kind==='exp'?`<div class="btns"><button class="btn sm" data-act="edit-exp" data-id="${esc(x.id)}">Edit</button></div>`:`<span class="pill">from repairs</span>`}</li>`).join('')}</ul>`:`<div class="empty">No expenses for ${mLabel(month)} yet. Add DEWA, landlord rent, internet and other bills to see your real profit.</div>`);
+}
+
+function pRepairs(){
+  let l=S.repairs.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  if(rf==='open')l=l.filter(r=>r.status!=='done');else if(rf==='done')l=l.filter(r=>r.status==='done');
+  if(pf)l=l.filter(r=>r.propertyId===pf);
+  return head('Repairs','Log what tenants report on WhatsApp and track it until it is fixed.',`<button class="btn pri" data-act="add-rep">+ Repair</button>`)+
+  `<div class="tools"><select id="pf" aria-label="Property">${propOpts('All properties').map(o=>`<option value="${esc(o[0])}" ${o[0]===pf?'selected':''}>${esc(o[1])}</option>`).join('')}</select><div class="seg">${[['open','Open'],['done','Done'],['all','All']].map(([k,l])=>`<button data-act="rf" data-v="${k}" class="${rf===k?'on':''}">${l}</button>`).join('')}</div></div>`+
+  (l.length?`<ul class="list">${l.map(r=>{const t=tenant(r.tenantId);return`<li><div class="who"><b>${esc(r.issue)}</b><small>${esc(prop(r.propertyId)?.name||'')}${r.place?' · '+esc(r.place):''} · reported ${dLabel(r.date)}${t?' by '+esc(t.name):''}</small></div><div class="amt">${+r.cost?fmt(r.cost):''} ${stPill(r.status||'open')}</div><div class="btns">${r.status!=='done'?`<button class="btn sm" data-act="rep-done" data-id="${esc(r.id)}">Mark done</button>`:''}${t&&t.phone?`<a class="btn sm wa" href="${esc(waLink(t.phone,`Hi ${t.name}, update on your repair request "${r.issue}": ${r.status==='done'?'it has been fixed.':'we are working on it.'} — ${biz()}`))}" target="_blank" rel="noopener">Update tenant</a>`:''}<button class="btn sm" data-act="edit-rep" data-id="${esc(r.id)}">Edit</button></div></li>`}).join('')}</ul>`:`<div class="empty">No repairs here.</div>`);
+}
+
+function pReports(){
+  const s=summary(month);const ps=S.properties.slice().sort(byName).map(p=>({p,s:summary(month,p.id)}));
+  const ms=[];for(let i=5;i>=0;i--){const m=addM(month,-i);const x=summary(m);ms.push({m,inc:x.collected,exp:x.expenses,pro:x.profit})}
+  const mx=Math.max(1,...ms.map(x=>Math.max(x.inc,x.exp)));const bt=byType();
+  const txt=`Sakani report — ${mLabel(month)}\n${biz()}\n\nUnits occupied: ${s.occ}/${s.beds}${s.beds?' ('+Math.round(s.occ/s.beds*100)+'%)':''}\nRent expected: ${fmt(s.expected)}\nCollected: ${fmt(s.collected)} (${s.pct}%)\nStill pending: ${fmt(s.out)}\nExpenses: ${fmt(s.expenses)}\nNet profit: ${fmt(s.profit)}\n\nBy type:\n`+bt.map(x=>`• ${x.l}: ${x.occ}/${x.n} occupied, rent roll ${fmt(x.rent)}`).join('\n')+`\n\nBy property:\n`+ps.map(({p,s})=>`• ${p.name}: ${s.occ}/${s.beds} beds, collected ${fmt(s.collected)}, expenses ${fmt(s.expenses)}, profit ${fmt(s.profit)}`).join('\n');
+  COPY.report=txt;
+  return head('Monthly report',mLabel(month),`<button class="btn pri" data-act="copy" data-k="report">Copy report</button><a class="btn wa" href="${esc(waShare(txt))}" target="_blank" rel="noopener">Share on WhatsApp</a>`)+
+  `<section class="hero"><div><p class="k">Net profit · ${mLabel(month)}</p><p class="big" style="${s.profit<0?'color:var(--bad)':''}">${fmt(s.profit)}</p><p class="mute" style="margin:0">Rent collected minus DEWA, landlord rent, repairs and other bills</p></div><div class="kp"><div><span>Collected</span><b>${fmt(s.collected)}</b></div><div><span>Expenses</span><b>${fmt(s.expenses)}</b></div><div><span>Pending rent</span><b>${fmt(s.out)}</b></div><div><span>Occupancy</span><b>${s.beds?Math.round(s.occ/s.beds*100):0}%</b></div></div></section>`+
+  (bt.length?`<section class="sec"><h2>By unit type</h2><div class="scroll"><table class="stack"><thead><tr><th>Type</th><th class="n">Units</th><th class="n">Occupied</th><th class="n">Vacant</th><th class="n">Rent roll / mo</th><th class="n">Avg rent</th></tr></thead><tbody>${bt.map(x=>`<tr><td>${x.l}</td><td class="n">${x.n}</td><td class="n">${x.occ} (${Math.round(x.occ/x.n*100)}%)</td><td class="n">${x.n-x.occ}</td><td class="n">${fmt(x.rent)}</td><td class="n">${x.occ?fmt(Math.round(x.rent/x.occ)):'—'}</td></tr>`).join('')}</tbody></table></div></section>`:'')+`<section class="sec"><h2>Last 6 months</h2><div class="card bars"><div class="lg"><span><i></i>Rent collected</span><span><i class="e"></i>Expenses</span></div>${ms.map(x=>`<div class="r"><span>${mShort(x.m)}</span><div class="s"><i style="width:${Math.max(1,x.inc/mx*100)}%" title="${fmt(x.inc)}"></i><i class="e" style="width:${Math.max(1,x.exp/mx*100)}%" title="${fmt(x.exp)}"></i><small class="mute">Profit ${fmt(x.pro)}</small></div></div>`).join('')}</div></section>`+
+  `<section class="sec"><h2>By property</h2><div class="scroll"><table class="stack"><thead><tr><th>Property</th><th class="n">Beds</th><th class="n">Expected</th><th class="n">Collected</th><th class="n">Expenses</th><th class="n">Profit</th></tr></thead><tbody>${ps.map(({p,s})=>`<tr><td>${esc(p.name)}</td><td class="n">${s.occ}/${s.beds}</td><td class="n">${fmt(s.expected)}</td><td class="n">${fmt(s.collected)}</td><td class="n">${fmt(s.expenses)}</td><td class="n">${fmt(s.profit)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="n">${s.occ}/${s.beds}</td><td class="n">${fmt(s.expected)}</td><td class="n">${fmt(s.collected)}</td><td class="n">${fmt(s.expenses)}</td><td class="n">${fmt(s.profit)}</td></tr></tfoot></table></div></section>`;
+}
+
+function pSettings(){
+  const n=sum(K,k=>S[k].length);
+  return head('Settings','Your business details and data')+
+  `<section class="card"><form id="setf"><div class="g2">${F('Business name','biz',S.settings.biz||'','text','placeholder="e.g. Al Nahda Bedspace"')}${F('Currency','cur',cur(),'text','maxlength="5"')}</div><div class="g2">${F('Default rent due day','dueDay',S.settings.dueDay||1,'number','min="1" max="28"')}<div></div></div><button class="btn pri" type="submit">Save settings</button></form></section>`+
+  `<section class="sec"><h2>Your data</h2><div class="card"><p style="margin-top:0">${mode==='cloud'?'Your data is saved to your Claude account and is private to you. It syncs across your devices.':'You are not signed in, so data is saved in this browser only.'} ${n} records stored.</p><div class="acts">${!S.properties.length?'<button class="btn" data-act="sample">Load sample data</button>':''}<button class="btn" data-act="backup">Copy backup (JSON)</button><button class="btn del" data-act="wipe">Delete all data</button></div></div></section>`;
+}
+
+function pWelcome(){
+  return`<section class="welcome"><h1>Welcome to Sakani</h1><p style="margin:0;font-size:18px">Run your bedspaces from your phone: beds, tenants, rent, bills and profit in one place.</p><ol><li>Add a property (a flat) with its rooms, bedspaces and partitions</li><li>Add tenants to bedspaces, partitions or rooms</li><li>Record rent and send invoices and reminders on WhatsApp</li><li>Add bills like DEWA and landlord rent to see your real profit</li></ol><div class="acts"><button class="btn" data-act="add-prop">Add your first property</button><button class="btn ghost" data-act="sample">Try it with sample data</button></div></section>`;
+}
+
+const PAGES={dashboard:pDashboard,properties:pProperties,tenants:pTenants,rent:pRent,expenses:pExpenses,repairs:pRepairs,reports:pReports,settings:pSettings};
+function route(){return location.hash.slice(1)||'dashboard'}
+function render(){
+  const r=route();const sec=r.startsWith('property-')?'properties':r.startsWith('tenant-')?'tenants':r;
+  $('#nav').innerHTML=NAV.map(([k,l])=>`<a href="#${k}" class="${sec===k?'on':''}">${l}</a>`).join('');
+  $('#ml').textContent=mLabel(month);
+  $('#biz').textContent=S.settings.biz||'Bedspace manager';
+  const notes=[];
+  if(mode==='local'&&ready)notes.push('You are not signed in to Claude, so your data is saved in this browser only.');
+  if(stale)notes.push('Still connecting to your saved data. What you see may be out of date.');
+  if(S.settings.sample&&S.properties.length)notes.push('You are looking at sample data. Clear it in Settings when you are ready to add your own.');
+  if(readonly)notes.push('You can view this page but not save changes.');
+  $('#notes').innerHTML=notes.map(n=>`<div class="note">${esc(n)}</div>`).join('');
+  const app=$('#app');const fq=document.activeElement&&document.activeElement.id==='q';
+  if(!ready){app.innerHTML='<p class="loading">Loading your data…</p>';return}
+  let h;
+  if(!S.properties.length&&!['settings'].includes(r))h=pWelcome();
+  else if(r.startsWith('property-'))h=pProperty(r.slice(9));
+  else if(r.startsWith('tenant-'))h=pTenant(r.slice(7));
+  else h=(PAGES[r]||pDashboard)();
+  app.innerHTML=h;
+  if(fq){const i=$('#q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+/* ---------- forms ---------- */
+function nextNo(){return Math.max(0,...S.tenants.map(t=>+t.no||0))+1}
+function nextLetter(r){const used=new Set((r.beds||[]).map(b=>b.label));for(let i=0;i<26;i++){const l=String.fromCharCode(65+i);if(!used.has(l))return l}return String((r.beds||[]).length+1)}
+function mkBeds(n,rent,type='bed'){const a=[];for(let i=0;i<n;i++)a.push({id:nid(),label:String.fromCharCode(65+i),rent,type});return a}
+let roomRows=3;
+function roomRow(i){return`<div class="rrow">${F(i?'':'Room / area','r_name_'+i,'','text',`placeholder="${i===2?'Hall':'Room '+(i+1)}"`)}${SEL(i?'':'Type','r_type_'+i,TYPES,i===2?'partition':'bed')}${F(i?'':'How many','r_beds_'+i,'','number','min="0" max="26" inputmode="numeric" placeholder="0"')}${F(i?'':'Rent each','r_rent_'+i,'','number','min="0" inputmode="decimal" placeholder="700"')}</div>`}
+
+function propModal(id){
+  const p=id?prop(id):null;
+  roomRows=3;
+  const rooms=p?'':`<p class="mute" style="margin:4px 0 8px;font-size:14px">Rooms and units: bedspaces, partitions or private rooms (you can change these later)</p><div id="rrows">${[0,1,2].map(roomRow).join('')}</div><button type="button" class="btn sm" data-act="addrow">+ Another room</button><div style="height:12px"></div>`;
+  open(p?'Edit property':'New property',`${F('Property name','name',p?.name||'','text','required placeholder="e.g. Al Nahda Tower – Flat 1204"')}${F('Area / building','area',p?.area||'','text','placeholder="e.g. Al Nahda 2, Dubai"')}${F('Monthly rent you pay the landlord ('+cur()+')','landlordRent',p?.landlordRent||'','number','min="0" inputmode="decimal"')}${rooms}${TA('Notes','notes',p?.notes||'')}`,{
+    submit:async d=>{
+      const o=p?clone(p):{id:nid(),rooms:[]};
+      o.name=d.name.trim();o.area=d.area.trim();o.landlordRent=+d.landlordRent||0;o.notes=d.notes.trim();
+      if(!p){for(let i=0;i<roomRows;i++){const n=+d['r_beds_'+i]||0;const nm=(d['r_name_'+i]||'').trim();if(n>0||nm)o.rooms.push({id:nid(),name:nm||(d['r_type_'+i]==='partition'?'Hall':'Room '+(o.rooms.length+1)),beds:mkBeds(Math.min(26,n),+d['r_rent_'+i]||0,d['r_type_'+i]||'bed')})}}
+      await put('properties',o);
+      if(!p){if(o.landlordRent)await put('expenses',{propertyId:o.id,category:'Landlord rent',amount:o.landlordRent,date:month===today().slice(0,7)?today():month+'-01',note:'Monthly rent',auto:true});return()=>{location.hash='property-'+o.id}}
+    }});
+}
+function roomModal(pid,rid){
+  const p=prop(pid);if(!p)return;const r=rid?(p.rooms||[]).find(x=>x.id===rid):null;
+  const canDel=r&&!(r.beds||[]).some(b=>occupant(b.id));
+  open(r?'Edit room':'Add room',`${F('Room name','name',r?.name||'Room '+((p.rooms||[]).length+1),'text','required')}${r?'':`${SEL('What is in this room?','type',TYPES,'bed')}<div class="g2">${F('How many','n','4','number','min="0" max="26" inputmode="numeric"')}${F('Rent each ('+cur()+')','rent','','number','min="0" inputmode="decimal"')}</div>`}`,{
+    extra:r?`<button type="button" class="btn del" data-act="del-room" data-p="${esc(pid)}" data-id="${esc(rid)}" ${canDel?'':'disabled title="Move tenants out first"'}>Delete room</button>`:'',
+    submit:async d=>{const o=clone(p);o.rooms=o.rooms||[];if(r){o.rooms.find(x=>x.id===rid).name=d.name.trim()}else o.rooms.push({id:nid(),name:d.name.trim(),beds:mkBeds(Math.min(26,+d.n||0),+d.rent||0,d.type||'bed')});await put('properties',o)}});
+}
+function bedModal(pid,rid,bid){
+  const p=prop(pid);const r=(p?.rooms||[]).find(x=>x.id===rid);const b=bid?(r?.beds||[]).find(x=>x.id===bid):null;if(!r)return;
+  const last=(r.beds||[]).slice(-1)[0];
+  open(b?`${r.name} · ${uName(b)}`:'Add to '+r.name,`${b?'<p style="margin-top:0;color:var(--ok);font-weight:600">This unit is vacant.</p>':''}${SEL('Type','type',TYPES,b?(b.type||'bed'):(last?.type||'bed'))}<div class="g2">${F('Label','label',b?.label||nextLetter(r),'text','required maxlength="6"')}${F('Monthly rent ('+cur()+')','rent',b?b.rent:(last?.rent||''),'number','min="0" inputmode="decimal"')}</div>`,{
+    extra:b?`<button type="button" class="btn" data-act="add-tenant" data-bed="${esc(b.id)}">Add tenant here</button><button type="button" class="btn del" data-act="del-bed" data-p="${esc(pid)}" data-r="${esc(rid)}" data-id="${esc(b.id)}">Delete</button>`:'',
+    submit:async d=>{const o=clone(p);const rr_=o.rooms.find(x=>x.id===rid);rr_.beds=rr_.beds||[];if(b){const x=rr_.beds.find(x=>x.id===bid);x.label=d.label.trim();x.rent=+d.rent||0;x.type=d.type||'bed'}else rr_.beds.push({id:nid(),label:d.label.trim(),rent:+d.rent||0,type:d.type||'bed'});await put('properties',o)}});
+}
+function bedSelect(curBid){
+  let n=0;const g=S.properties.slice().sort(byName).map(p=>{const o=[];for(const r of p.rooms||[])for(const b of r.beds||[]){const oc=occupant(b.id);if(!oc||b.id===curBid){n++;o.push(`<option value="${esc(b.id)}" ${b.id===curBid?'selected':''}>${esc(r.name)} · ${esc(uName(b))} (${fmt(b.rent)})</option>`)}}return o.length?`<optgroup label="${esc(p.name)}">${o.join('')}</optgroup>`:''}).join('');
+  return{n,html:`<label class="f"><span>Bedspace / partition / room</span><select name="bedId" required>${curBid?'':'<option value="">Choose a vacant bedspace, partition or room</option>'}${g}</select></label>`};
+}
+function tenantModal(id,bedPre){
+  const t=id?tenant(id):null;const cb=t?.bedId||bedPre||'';
+  const bs=bedSelect(cb);
+  if(!bs.n){toast('No vacant units. Add a property, bedspace or partition first.');return}
+  const bi=bedInfo(cb);
+  open(t?'Edit tenant':'New tenant',`${F('Full name','name',t?.name||'','text','required')}${F('WhatsApp number','phone',t?.phone||'','tel','placeholder="e.g. 050 123 4567" inputmode="tel"')}${bs.html}<div class="g2">${F('Monthly rent ('+cur()+')','rent',t?t.rent:(bi?.b.rent||''),'number','required min="0" inputmode="decimal"')}${F('Deposit ('+cur()+')','deposit',t?.deposit||'','number','min="0" inputmode="decimal"')}</div><div class="g2">${F('Move-in date','moveIn',t?.moveIn||today(),'date','required')}${F('Rent due day (1–28)','dueDay',t?.dueDay||S.settings.dueDay||1,'number','min="1" max="28"')}</div>${TA('Notes','notes',t?.notes||'')}`,{
+    change:e=>{if(e.target.name==='bedId'&&!t){const i=bedInfo(e.target.value);if(i)$('#mf').rent.value=i.b.rent||''}},
+    submit:async d=>{
+      const i=bedInfo(d.bedId);if(!i){toast('Choose a bedspace or partition');return false}
+      const oc=occupant(d.bedId);if(oc&&oc.id!==t?.id){toast('That unit is taken by '+oc.name);return false}
+      const o={...(t||{}),name:d.name.trim(),phone:d.phone.trim(),bedId:d.bedId,propertyId:i.p.id,bedText:bedText(i),rent:+d.rent||0,deposit:+d.deposit||0,moveIn:d.moveIn,dueDay:Math.min(28,Math.max(1,+d.dueDay||1)),notes:d.notes.trim(),no:t?.no||nextNo()};
+      const nid_=await put('tenants',o);if(!t)return()=>{location.hash='tenant-'+nid_}
+    }});
+}
+function moveOutModal(id){
+  const t=tenant(id);if(!t)return;
+  open('Move out '+t.name,`${F('Move-out date','moveOut',today(),'date','required')}${F('Deposit returned ('+cur()+')','depositReturned',t.deposit||'','number','min="0" inputmode="decimal"')}<p class="mute" style="font-size:14px">The unit becomes vacant after this date. Their history stays saved.</p>`,{label:'Move out',submit:async d=>{await put('tenants',{...t,moveOut:d.moveOut,depositReturned:+d.depositReturned||0})}});
+}
+function payModal(tid){
+  const ts=S.tenants.filter(t=>living(t)||inMonth(t,month)).sort(byName);
+  if(!ts.length){toast('Add a tenant first.');return}
+  tid=tid&&tenant(tid)?tid:ts[0].id;if(!ts.some(t=>t.id===tid))ts.unshift(tenant(tid));
+  const t=tenant(tid);const bal=Math.max(0,(+t.rent||0)-paid(t.id,month));
+  open('Record payment',`${SEL('Tenant','tenantId',ts.map(x=>[x.id,x.name+' · '+bedName(x)]),tid)}<div class="g2">${F('Rent for month','month',month,'month','required')}${F('Amount ('+cur()+')','amount',bal||t.rent||'','number','required min="0" step="0.01" inputmode="decimal"')}</div><div class="g2">${SEL('Method','method',METHODS.map(x=>[x,x]),'Cash')}${F('Date received','date',today(),'date','required')}</div>${F('Note','note','')}`,{
+    change:e=>{if(e.target.name==='tenantId'||e.target.name==='month'){const f=$('#mf');const x=tenant(f.tenantId.value);if(x&&f.month.value)f.amount.value=Math.max(0,(+x.rent||0)-paid(x.id,f.month.value))||x.rent}},
+    submit:async d=>{const x=tenant(d.tenantId);if(!(+d.amount>0)){toast('Enter an amount');return false}const p={tenantId:d.tenantId,propertyId:x?.propertyId||'',month:d.month,amount:+d.amount,method:d.method,date:d.date,note:d.note.trim()};p.id=await put('payments',p);toast('Payment saved');return()=>receiptModal(p)}});
+}
+function receiptModal(p){
+  const t=tenant(p.tenantId);const txt=msgReceipt(p);COPY.rc=txt;
+  open('Receipt',`<pre class="pre">${esc(txt)}</pre>`,{extra:`${t&&t.phone?`<a class="btn wa" href="${esc(waLink(t.phone,txt))}" target="_blank" rel="noopener">Send on WhatsApp</a>`:''}<button type="button" class="btn" data-act="copy" data-k="rc">Copy</button>`});
+}
+function invModal(tid){const t=tenant(tid);if(!t)return;const txt=msgInvoice(t,month);COPY.inv=txt;open('Invoice',`<pre class="pre">${esc(txt)}</pre><p class="mute" style="font-size:14px">Add a WhatsApp number to this tenant to send it in one tap.</p>`,{extra:`<button type="button" class="btn" data-act="copy" data-k="inv">Copy</button>`})}
+function expModal(id){
+  const e=id?S.expenses.find(x=>x.id===id):null;
+  open(e?'Edit expense':'New expense',`${SEL('Property','propertyId',propOpts('General (all properties)'),e?e.propertyId:(pf||''))}${SEL('Category','category',CATS.map(c=>[c,c]),e?.category||'DEWA (electricity & water)')}<div class="g2">${F('Amount ('+cur()+')','amount',e?.amount||'','number','required min="0" step="0.01" inputmode="decimal"')}${F('Date','date',e?.date||(month===today().slice(0,7)?today():month+'-01'),'date','required')}</div>${F('Note','note',e?.note||'')}`,{
+    extra:e?`<button type="button" class="btn del" data-act="del-exp" data-id="${esc(e.id)}">Delete</button>`:'',
+    submit:async d=>{if(!(+d.amount>0)){toast('Enter an amount');return false}await put('expenses',{...(e||{}),propertyId:d.propertyId,category:d.category,amount:+d.amount,date:d.date,note:d.note.trim()})}});
+}
+function repModal(id){
+  const r=id?S.repairs.find(x=>x.id===id):null;
+  const ts=S.tenants.filter(living).sort(byName);
+  open(r?'Edit repair':'New repair',`${F('What is the problem?','issue',r?.issue||'','text','required placeholder="e.g. AC not cooling"')}${SEL('Property','propertyId',propOpts(S.properties.length?'':'—'),r?.propertyId||pf||S.properties[0]?.id||'')}${F('Where','place',r?.place||'','text','placeholder="e.g. Room 2, bathroom"')}${SEL('Reported by','tenantId',[['','—']].concat(ts.map(t=>[t.id,t.name])),r?.tenantId||'')}<div class="g2">${SEL('Status','status',[['open','Open'],['inprogress','In progress'],['done','Done']],r?.status||'open')}${F('Cost ('+cur()+')','cost',r?.cost||'','number','min="0" inputmode="decimal"')}</div>${F('Date reported','date',r?.date||today(),'date','required')}`,{
+    extra:r?`<button type="button" class="btn del" data-act="del-rep" data-id="${esc(r.id)}">Delete</button>`:'',
+    submit:async d=>{const o={...(r||{}),issue:d.issue.trim(),propertyId:d.propertyId,place:d.place.trim(),tenantId:d.tenantId,status:d.status,cost:+d.cost||0,date:d.date};if(d.status==='done'&&!o.doneDate)o.doneDate=today();if(d.status!=='done')delete o.doneDate;await put('repairs',o)}});
+}
+function repDone(id){const r=S.repairs.find(x=>x.id===id);if(!r)return;open('Mark repair done',`<p style="margin-top:0"><b>${esc(r.issue)}</b></p>${F('Cost ('+cur()+')','cost',r.cost||'','number','min="0" inputmode="decimal"')}<p class="mute" style="font-size:14px">The cost is added to this month's expenses.</p>`,{label:'Mark done',submit:async d=>{await put('repairs',{...r,status:'done',cost:+d.cost||0,doneDate:today()})}})}
+
+async function copyFixed(){
+  const prev=addM(month,-1);const src=S.expenses.filter(x=>(x.date||'').slice(0,7)===prev&&(!pf||x.propertyId===pf));
+  const have=new Set(S.expenses.filter(x=>(x.date||'').slice(0,7)===month).map(x=>x.propertyId+'|'+x.category));
+  const add=src.filter(x=>!have.has(x.propertyId+'|'+x.category));
+  if(!add.length){toast(src.length?'This month already has those bills.':'No bills found in '+mLabel(prev)+'.');return}
+  await many(add.map(x=>()=>put('expenses',{propertyId:x.propertyId,category:x.category,amount:x.amount,date:month+'-'+(x.date||'').slice(8,10),note:x.note||''})));
+  toast(`Copied ${add.length} bill${add.length===1?'':'s'} from ${mLabel(prev)}. Edit any amount that changed.`);
+}
+
+async function loadSample(){
+  if(S.properties.length){toast('Sample data can only be added to an empty account.');return}
+  const m0=today().slice(0,7);const mk=(n,r)=>({id:nid(),name:n,beds:r});
+  const P1={id:nid(),name:'Al Nahda Tower – Flat 1204',area:'Al Nahda 2, Dubai',landlordRent:4000,notes:'',rooms:[]};
+  P1.rooms=[mk('Room 1',mkBeds(4,900)),mk('Room 2',mkBeds(3,1000)),mk('Hall',mkBeds(2,1600,'partition'))];
+  const P2={id:nid(),name:'Al Fahidi Building – Flat 305',area:'Bur Dubai',landlordRent:2800,notes:'',rooms:[]};
+  P2.rooms=[mk('Room 1',mkBeds(4,850)),mk('Room 2',mkBeds(2,1100))];
+  const names=['Ahmed Hassan','Rahul Mehta','John Mensah','Ali Raza','Mark Santos','Omar Farouk','Kiran Das','Samuel Okoye','Bilal Khan','Joseph Reyes','Tariq Aziz'];
+  const slots=[[P1,0,0],[P1,0,1],[P1,0,2],[P1,1,0],[P1,2,1],[P1,2,0],[P2,0,0],[P2,0,1],[P2,0,2],[P2,1,0],[P2,1,1]];
+  const ts=names.map((n,i)=>{const[p,ri,bi]=slots[i];const r=p.rooms[ri],b=r.beds[bi];const mi=addM(m0,-(i%4===0?5:i%3===0?1:3));return{id:nid(),no:i+1,name:n,phone:'05000000'+p2(i+1),bedId:b.id,propertyId:p.id,bedText:`${p.name} · ${r.name} · ${uName(b)}`,rent:b.rent,deposit:b.rent,moveIn:mi+'-0'+(1+i%5),dueDay:1,notes:''}});
+  const pays=[];for(const t of ts){for(let k=3;k>=0;k--){const m=addM(m0,-k);if(t.moveIn.slice(0,7)>m)continue;let a=t.rent;if(k===0){if(t.no%3===0)continue;if(t.no%4===0)a=Math.round(t.rent/2)}if(k===1&&t.no===5)continue;pays.push({tenantId:t.id,propertyId:t.propertyId,month:m,amount:a,method:t.no%2?'Cash':'Bank transfer',date:m+'-0'+(2+t.no%6),note:''})}}
+  const ex=[];for(let k=3;k>=0;k--){const m=addM(m0,-k);for(const[p,dewa,net]of[[P1,720,349],[P2,560,299]]){ex.push({propertyId:p.id,category:'Landlord rent',amount:p.landlordRent,date:m+'-01',note:'Monthly rent'});ex.push({propertyId:p.id,category:'DEWA (electricity & water)',amount:dewa+k*35,date:m+'-12',note:''});ex.push({propertyId:p.id,category:'Internet',amount:net,date:m+'-05',note:''})}ex.push({propertyId:'',category:'Cleaning',amount:400,date:m+'-20',note:'Weekly cleaner'})}
+  const reps=[{propertyId:P1.id,place:'Room 2',issue:'AC not cooling',tenantId:ts[3].id,status:'inprogress',cost:0,date:today()},{propertyId:P2.id,place:'Bathroom',issue:'Leaking tap',tenantId:ts[7].id,status:'done',cost:120,date:addM(m0,0)+'-02',doneDate:addM(m0,0)+'-03'}];
+  toast('Adding sample data…');
+  try{await many([()=>put('properties',P1),()=>put('properties',P2)]);await many(ts.map(t=>()=>put('tenants',t)));await many(pays.map(x=>()=>put('payments',x)).concat(ex.map(x=>()=>put('expenses',x)),reps.map(x=>()=>put('repairs',x))));await putSettings({sample:true,biz:S.settings.biz||'Demo Bedspaces'});toast('Sample data added.');location.hash='dashboard'}catch{}
+}
+async function wipe(){const jobs=[];for(const k of K)for(const x of S[k].slice())jobs.push(()=>del(k,x.id));await many(jobs);await putSettings({sample:false});toast('All data deleted.');location.hash='dashboard'}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch{open('Copy this text',`<textarea class="pre" style="width:100%;min-height:240px;border:0" readonly>${esc(t)}</textarea>`)}}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,id=a.dataset.id;
+  if(a.tagName==='A'&&!a.getAttribute('href'))e.preventDefault();
+  switch(act){
+    case'close':close();break;
+    case'mon':month=addM(month,+a.dataset.d);render();break;
+    case'add-prop':propModal();break;
+    case'edit-prop':propModal(id);break;
+    case'addrow':{const w=$('#rrows');if(w&&roomRows<12){w.insertAdjacentHTML('beforeend',roomRow(roomRows));roomRows++}break}
+    case'del-prop':{const p=prop(id);if(!p)break;if(S.tenants.some(t=>t.propertyId===id&&living(t))){toast('Move all tenants out of this property first.');break}confirmBox('Delete property?',`Delete <b>${esc(p.name)}</b> and all its rooms and beds? Past payments and expenses stay in your records.`,async()=>{await del('properties',id);location.hash='properties'});break}
+    case'add-room':roomModal(id);break;
+    case'edit-room':roomModal(a.dataset.p,id);break;
+    case'del-room':{const p=prop(a.dataset.p);if(!p)break;const o=clone(p);o.rooms=o.rooms.filter(r=>r.id!==id);await put('properties',o);close();toast('Room deleted');break}
+    case'add-bed':bedModal(a.dataset.p,id);break;
+    case'bed':bedModal(a.dataset.p,a.dataset.r,id);break;
+    case'del-bed':{const p=prop(a.dataset.p);if(!p||occupant(id))break;const o=clone(p);const r=o.rooms.find(x=>x.id===a.dataset.r);r.beds=r.beds.filter(b=>b.id!==id);await put('properties',o);close();toast('Bed deleted');break}
+    case'open-t':location.hash='tenant-'+id;break;
+    case'add-tenant':close();tenantModal(null,a.dataset.bed);break;
+    case'edit-tenant':tenantModal(id);break;
+    case'moveout':moveOutModal(id);break;
+    case'del-tenant':{const t=tenant(id);if(!t)break;confirmBox('Delete tenant?',`Delete <b>${esc(t.name)}</b> and their ${S.payments.filter(p=>p.tenantId===id).length} payment records? To keep their history, use Move out instead.`,async()=>{await many(S.payments.filter(p=>p.tenantId===id).map(p=>()=>del('payments',p.id)));await del('tenants',id);location.hash='tenants'});break}
+    case'pay':payModal(id);break;
+    case'receipt':{const p=S.payments.find(x=>x.id===id);if(p)receiptModal(p);break}
+    case'del-pay':{const p=S.payments.find(x=>x.id===id);if(p)confirmBox('Delete payment?',`Delete the payment of <b>${fmt(p.amount)}</b> for ${mLabel(p.month)}?`,()=>del('payments',id));break}
+    case'show-inv':invModal(id);break;
+    case'add-exp':expModal();break;
+    case'edit-exp':expModal(id);break;
+    case'del-exp':await del('expenses',id);close();toast('Expense deleted');break;
+    case'copy-fixed':copyFixed();break;
+    case'add-rep':if(!S.properties.length){toast('Add a property first.');break}repModal();break;
+    case'edit-rep':repModal(id);break;
+    case'rep-done':repDone(id);break;
+    case'del-rep':await del('repairs',id);close();toast('Repair deleted');break;
+    case'tf':tf=a.dataset.v;render();break;
+    case'rf':rf=a.dataset.v;render();break;
+    case'copy':copyText(COPY[a.dataset.k]||'');break;
+    case'sample':loadSample();break;
+    case'backup':copyText(JSON.stringify({app:'Sakani',exported:today(),...Object.fromEntries(K.map(k=>[k,S[k]])),settings:S.settings}));break;
+    case'wipe':confirmBox('Delete all data?','This deletes every property, tenant, payment, expense and repair. It cannot be undone. Copy a backup first if you might need it.',wipe,'Delete everything');break;
+  }
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='pf'){pf=e.target.value;render()}if(e.target.id==='yf'){yf=e.target.value;render()}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='setf')return;e.preventDefault();const d=Object.fromEntries(new FormData(e.target));try{await putSettings({biz:d.biz.trim(),cur:(d.cur||'AED').trim().toUpperCase()||'AED',dueDay:Math.min(28,Math.max(1,+d.dueDay||1))});toast('Settings saved')}catch{}});
+
+const H=window.claude&&window.claude.hot;
+const start=d=>{if(d&&/^\d{4}-\d\d$/.test(d.month||''))month=d.month;boot()};
+if(H&&H.snapshot)H.snapshot(()=>({month}));
+if(H&&H.ready)H.ready(start);else start(H&&H.data||{});
+}
+</script>
+</body>
+</html>
