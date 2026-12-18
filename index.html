@@ -227,7 +227,7 @@ function msgReceipt(p){const t=tenant(p.tenantId)||{name:'Tenant'};let pd=paid(p
 
 /* ---------- storage ---------- */
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'{}');for(const k of K)S[k]=Array.isArray(d[k])?d[k]:[];S.settings=d.settings||{}}catch{}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch{toast('This browser could not save. Sign in to Claude to keep your data.')}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch{toast('This browser could not save your data. Check that private browsing is off and storage is allowed.')}}
 function fail(e){const c=e&&e.code;if(c==='invalid_argument'){readonly=true;toast('You can only view this. Ask the owner to give you Editor access.')}else if(c==='quota_exceeded')toast('Storage is full. Delete old records to save more.');else toast('Could not save. Check your connection and try again.')}
 async function put(k,o){const id=o.id||nid();const body={...o};delete body.id;body.updated=Date.now();if(mode==='cloud'){try{await col[k].doc(id).set(body)}catch(e){fail(e);throw e}}else{const a=S[k],i=a.findIndex(x=>x.id===id),v={...body,id};if(i<0)a.push(v);else a[i]=v;saveLocal();rr()}return id}
 async function del(k,id){if(mode==='cloud'){try{await col[k].doc(id).delete()}catch(e){fail(e);throw e}}else{S[k]=S[k].filter(x=>x.id!==id);saveLocal();rr()}}
@@ -366,7 +366,7 @@ function pSettings(){
   const n=sum(K,k=>S[k].length);
   return head('Settings','Your business details and data')+
   `<section class="card"><form id="setf"><div class="g2">${F('Business name','biz',S.settings.biz||'','text','placeholder="e.g. Al Nahda Bedspace"')}${F('Currency','cur',cur(),'text','maxlength="5"')}</div><div class="g2">${F('Default rent due day','dueDay',S.settings.dueDay||1,'number','min="1" max="28"')}<div></div></div><button class="btn pri" type="submit">Save settings</button></form></section>`+
-  `<section class="sec"><h2>Your data</h2><div class="card"><p style="margin-top:0">${mode==='cloud'?'Your data is saved to your Claude account and is private to you. It syncs across your devices.':'You are not signed in, so data is saved in this browser only.'} ${n} records stored.</p><div class="acts">${!S.properties.length?'<button class="btn" data-act="sample">Load sample data</button>':''}<button class="btn" data-act="backup">Copy backup (JSON)</button><button class="btn del" data-act="wipe">Delete all data</button></div></div></section>`;
+  `<section class="sec"><h2>Your data</h2><div class="card"><p style="margin-top:0">${mode==='cloud'?'Your data is saved to your Claude account and is private to you. It syncs across your devices.':'Data is saved on this device and browser only.'} ${n} records stored.</p><div class="acts">${!S.properties.length?'<button class="btn" data-act="sample">Load sample data</button>':''}<button class="btn" data-act="backup">Copy backup (JSON)</button><button class="btn del" data-act="wipe">Delete all data</button></div></div></section>`;
 }
 
 function pWelcome(){
@@ -381,7 +381,7 @@ function render(){
   $('#ml').textContent=mLabel(month);
   $('#biz').textContent=S.settings.biz||'Bedspace manager';
   const notes=[];
-  if(mode==='local'&&ready)notes.push('You are not signed in to Claude, so your data is saved in this browser only.');
+  if(mode==='local'&&ready)notes.push('Your data is saved on this device and browser only.');
   if(stale)notes.push('Still connecting to your saved data. What you see may be out of date.');
   if(S.settings.sample&&S.properties.length)notes.push('You are looking at sample data. Clear it in Settings when you are ready to add your own.');
   if(readonly)notes.push('You can view this page but not save changes.');
